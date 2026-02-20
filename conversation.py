@@ -165,6 +165,13 @@ if __name__ == "__main__":
         metavar="PATH",
         help="Path to the config file (default: config.md).",
     )
+    parser.add_argument(
+        "--max-turns",
+        type=int,
+        default=None,
+        metavar="N",
+        help="Number of conversation turns, overrides max_turns in config (default: from config).",
+    )
     args = parser.parse_args()
 
     config = load_config(args.config)
@@ -186,6 +193,6 @@ if __name__ == "__main__":
         agent1=agent1,
         agent2=agent2,
         opening_message=config["opening_message"],
-        turns=config["max_turns"],
+        turns=args.max_turns if args.max_turns is not None else config["max_turns"],
         logger=logger,
     )
