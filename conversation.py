@@ -1,22 +1,28 @@
+import argparse
 import sys
 import yaml
 import ollama
 from datetime import datetime
 from pathlib import Path
 
-CYAN   = "\033[96m"
-YELLOW = "\033[93m"
-BOLD   = "\033[1m"
-RESET  = "\033[0m"
+from rich.console import Console
+from rich.markdown import Markdown
+from rich.panel import Panel
+from rich.rule import Rule
+
+_console = Console()
+_console_err = Console(stderr=True)
 
 
 class Logger:
-    def __init__(self, agent1: "Agent", agent2: "Agent", log_dir: str = "logs"):
+    def __init__(self, agent1: "Agent", agent2: "Agent", silent: bool = False, log_dir: str = "logs"):
         timestamp = datetime.now()
         filename = f"conversation_{timestamp.strftime('%Y%m%d_%H%M%S')}.md"
         self._agent1_label = f"{agent1.name} ({agent1.model})"
         self._agent2_label = f"{agent2.name} ({agent2.model})"
         self._path = Path(log_dir) / filename
+        self._silent = silent
+        self._agent1 = agent1
 
         try:
             Path(log_dir).mkdir(parents=True, exist_ok=True)
@@ -27,47 +33,61 @@ class Logger:
                 "agent2": self._agent2_label,
             }, default_flow_style=False)
             self._file.write(f"---\n{frontmatter}---\n\n")
-            print(f"Logging to: {self._path}")
+            if not self._silent:
+                _console.print(f"Logging to: [dim]{self._path}[/dim]")
         except OSError as err:
             self._file = None
-            print(
-                f"Warning: could not create log file ({self._path}): {err}. Logging disabled.",
-                file=sys.stderr,
-            )
+            if not self._silent:
+                _console_err.print(
+                    f"[yellow]Warning:[/yellow] could not create log file ({self._path}): {err}. Logging disabled."
+                )
 
     def log_header(self):
-        print(f"\n=== Conversation: {self._agent1_label} <-> {self._agent2_label} ===\n")
+        if not self._silent:
+            _console.print(Rule(f"Conversation: {self._agent1_label} ↔ {self._agent2_label}"))
         if self._file:
             try:
                 self._file.write(f"# Conversation: {self._agent1_label} <-> {self._agent2_label}\n\n")
                 self._file.flush()
             except OSError as err:
                 self._file = None
-                print(f"Warning: log write failed: {err}. Logging disabled.", file=sys.stderr)
+                if not self._silent:
+                    _console_err.print(f"[yellow]Warning:[/yellow] log write failed: {err}. Logging disabled.")
 
     def log_turn(self, turn: int, turns: int):
-        print(f"--- Turn {turn}/{turns} ---")
+        if not self._silent:
+            _console.print(Rule(f"Turn {turn}/{turns}", style="dim"))
         if self._file:
             try:
                 self._file.write(f"\n## Turn {turn}\n")
                 self._file.flush()
             except OSError as err:
                 self._file = None
-                print(f"Warning: log write failed: {err}. Logging disabled.", file=sys.stderr)
+                if not self._silent:
+                    _console_err.print(f"[yellow]Warning:[/yellow] log write failed: {err}. Logging disabled.")
 
-    def log_message(self, agent: "Agent", color: str, message: str):
+    def log_message(self, agent: "Agent", message: str):
         ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        print(f"{color}{BOLD}[{ts}] {agent.name}{RESET}{color}: {message}{RESET}\n")
+        if not self._silent:
+            color = "cyan" if agent is self._agent1 else "yellow"
+            _console.print(Panel(
+                Markdown(message),
+                title=f"[bold]{agent.name}[/bold]",
+                subtitle=f"[dim]{ts}[/dim]",
+                border_style=color,
+            ))
         if self._file:
             try:
                 self._file.write(f"### {agent.name} \u2014 {ts}\n\n{message}\n\n")
                 self._file.flush()
             except OSError as err:
                 self._file = None
-                print(f"Warning: log write failed: {err}. Logging disabled.", file=sys.stderr)
+                if not self._silent:
+                    _console_err.print(f"[yellow]Warning:[/yellow] log write failed: {err}. Logging disabled.")
 
     def close(self):
-        print("\n=== Conversation ended ===")
+        if not self._silent:
+            _console.print(Rule("Conversation ended"))
         if self._file:
             self._file.flush()
             self._file.close()
@@ -126,10 +146,10 @@ def run_conversation(agent1: Agent, agent2: Agent, opening_message: str, turns: 
         logger.log_turn(turn, turns)
 
         reply1 = agent1.respond(current_message)
-        logger.log_message(agent1, CYAN, reply1)
+        logger.log_message(agent1, reply1)
 
         reply2 = agent2.respond(reply1)
-        logger.log_message(agent2, YELLOW, reply2)
+        logger.log_message(agent2, reply2)
 
         current_message = reply2
 
@@ -137,7 +157,17 @@ def run_conversation(agent1: Agent, agent2: Agent, opening_message: str, turns: 
 
 
 if __name__ == "__main__":
-    config = load_config()
+    parser = argparse.ArgumentParser(description="Run a conversation between two AI agents.")
+    parser.add_argument("--silent", action="store_true", help="Suppress all terminal output.")
+    parser.add_argument(
+        "--config",
+        default="config.md",
+        metavar="PATH",
+        help="Path to the config file (default: config.md).",
+    )
+    args = parser.parse_args()
+
+    config = load_config(args.config)
 
     agent1 = Agent(
         name=config["agent1_name"],
@@ -150,7 +180,7 @@ if __name__ == "__main__":
         system_prompt=config["agent_2_system_prompt"],
     )
 
-    logger = Logger(agent1, agent2)
+    logger = Logger(agent1, agent2, silent=args.silent)
 
     run_conversation(
         agent1=agent1,

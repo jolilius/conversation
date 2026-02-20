@@ -20,3 +20,35 @@ This project uses `uv` for dependency management.
 **Configuration**: Edit `config.md` to change agent names, models, system prompts, the opening message, and turn count. No code changes needed.
 
 **Dependency**: Requires a running [Ollama](https://ollama.com) instance with the configured models pulled (default: `llama3.2`).
+
+## Workflow
+
+Development follows a **two-stage workflow**:
+
+### Stage 1 — Capture
+Log the idea to GitHub before doing any design or implementation.
+
+| Command | Use for |
+|---|---|
+| `/feature <title>` | New capability or improvement |
+| `/bug <title>` | Broken existing behaviour |
+
+Both commands create a GitHub issue and stop. No design work happens at this stage.
+
+### Stage 2 — Implement
+Pick a GitHub issue and run it through the appropriate workflow.
+
+| Command | Effect |
+|---|---|
+| `/implement` | List open issues, user picks one |
+| `/implement <N>` | Go straight to issue #N |
+| "implement issue #N" | Natural language, same effect |
+
+`/implement` routes automatically by label:
+- `enhancement` / `feature` / no label → **spec-create** (Requirements → Design → Tasks → Execution)
+- `bug` → **bug-create** (Report → Analysis → Fix → Verify)
+
+Validate each spec/design/tasks document with the appropriate validator agent before presenting it to the user for approval.
+
+### Commits
+Files are auto-staged on every Write/Edit via a PostToolUse hook. After completing a task or feature, commit staged changes with a descriptive message (`git commit` only — no push unless asked).
