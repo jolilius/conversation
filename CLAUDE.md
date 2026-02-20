@@ -50,5 +50,16 @@ Pick a GitHub issue and run it through the appropriate workflow.
 
 Validate each spec/design/tasks document with the appropriate validator agent before presenting it to the user for approval.
 
+Always include `closes #N` in the commit message body so GitHub links the commit to the issue.
+
+### Stage 3 — Close
+After implementation is committed locally, push and close the issue.
+
+| Command | Effect |
+|---|---|
+| `/close-issue <N>` | Confirm → push → GitHub auto-closes issue via `closes #N` in commit |
+
+Always confirm before pushing. Never force-push.
+
 ### Commits
 Files are auto-staged on every Write/Edit via a PostToolUse hook. After completing a task or feature, commit staged changes with a descriptive message (`git commit` only — no push unless asked).

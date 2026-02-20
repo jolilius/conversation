@@ -76,11 +76,32 @@ In the first document created (requirements.md or report.md), include a referenc
 **Issue URL:** <url>
 ```
 
+### Step 5 — Commit message must reference the issue
+
+When committing the implementation (at the end of each workflow), the commit message MUST include `closes #<number>` in the body so that GitHub auto-closes the issue on push. Example:
+
+```
+Add --config PATH CLI argument (closes #2)
+
+Wires the existing load_config(path) parameter to a new argparse
+argument so users can select any config file at runtime.
+
+Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>
+```
+
+### Step 6 — Prompt to close
+
+After the final commit, tell the user:
+```
+Implementation committed. Run `/close-issue <N>` to push to GitHub and close the issue.
+```
+
 ## Rules
 - One issue per invocation.
 - Always fetch the latest issue state with `gh issue view` before starting.
 - Follow the chosen workflow's rules exactly (approval gates, validation, etc.).
-- Do not close or comment on the GitHub issue automatically — the user handles that.
+- Always include `closes #N` in the commit message body — never omit it.
+- Do not push automatically — the user triggers `/close-issue` when ready.
 
 ## Examples
 ```
